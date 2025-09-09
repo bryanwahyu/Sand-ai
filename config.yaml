@@ -1,0 +1,20 @@
+env: development
+port: 8080
+
+# MySQL connection
+mysqlHost: localhost
+mysqlPort: 3306
+mysqlUser: root
+mysqlPassword: ""
+mysqlDB: game
+
+# Redis connection
+redisAddr: 127.0.0.1:6379
+redisPassword: ""
+redisDB: 0
+
+# Session & rate limits
+sessionTTLHours: 24
+rateLoginPerMin: 5
+rateDefaultPerMin: 60
+

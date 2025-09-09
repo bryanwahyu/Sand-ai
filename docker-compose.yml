@@ -1,0 +1,48 @@
+version: "3.9"
+services:
+  app:
+    build: .
+    container_name: socialgame-app
+    command: ["/app/server"]
+    environment:
+      - APP_PORT=8080
+      - APP_ENV=development
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=secret
+      - MYSQL_DB=game
+      - REDIS_ADDR=redis:6379
+      - REDIS_PASSWORD=
+      - REDIS_DB=0
+      - SESSION_TTL_HOURS=24
+      - RATE_LOGIN_LIMIT_PER_MIN=5
+      - RATE_DEFAULT_LIMIT_PER_MIN=60
+      - MIGRATE=1
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+      - redis
+    # No bind mount to avoid shadowing the built binary
+  mysql:
+    image: mysql:8
+    container_name: socialgame-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: game
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+  redis:
+    image: redis:7
+    container_name: socialgame-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+volumes:
+  mysql_data:
+  redis_data:
