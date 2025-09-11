@@ -1,8 +1,9 @@
-FROM golang:1.22-alpine AS builder
+FROM golang:1.24-alpine AS builder
 WORKDIR /src
 COPY go.mod .
 RUN go env -w GOPROXY=https://proxy.golang.org,direct
 COPY . .
+ENV GOTOOLCHAIN=auto
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /out/server ./cmd/api
 
 FROM alpine:3.20

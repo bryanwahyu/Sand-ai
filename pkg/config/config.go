@@ -20,6 +20,14 @@ type Config struct {
     SessionTTLHours   int    `yaml:"sessionTTLHours"`
     RateLoginPerMin   int    `yaml:"rateLoginPerMin"`
     RateDefaultPerMin int    `yaml:"rateDefaultPerMin"`
+    // Bot/Webhook
+    BotSecret         string `yaml:"botSecret"`
+    BotStream         string `yaml:"botStream"`
+    OutboxStream      string `yaml:"outboxStream"`
+    // Battle
+    BattleShardCount  int    `yaml:"battleShardCount"`
+    // Worker
+    WorkerEnabled     bool   `yaml:"workerEnabled"`
 }
 
 func defaults() *Config {
@@ -37,6 +45,11 @@ func defaults() *Config {
         SessionTTLHours:   24,
         RateLoginPerMin:   5,
         RateDefaultPerMin: 60,
+        BotSecret:         "changeme",
+        BotStream:         "bot-commands",
+        OutboxStream:      "bot-outbox",
+        BattleShardCount:  4,
+        WorkerEnabled:     true,
     }
 }
 
@@ -62,7 +75,14 @@ func getint(key string) (int, bool) {
 func Load() *Config {
     cfg := defaults()
     path := os.Getenv("CONFIG_FILE")
-    if path == "" { path = "config.yaml" }
+    if path == "" {
+        // prefer configs/config.yaml if present
+        if _, err := os.Stat("configs/config.yaml"); err == nil {
+            path = "configs/config.yaml"
+        } else {
+            path = "config.yaml"
+        }
+    }
     if b, err := os.ReadFile(path); err == nil {
         _ = yaml.Unmarshal(b, cfg)
     }
@@ -80,5 +100,10 @@ func Load() *Config {
     if n, ok := getint("SESSION_TTL_HOURS"); ok { cfg.SessionTTLHours = n }
     if n, ok := getint("RATE_LOGIN_LIMIT_PER_MIN"); ok { cfg.RateLoginPerMin = n }
     if n, ok := getint("RATE_DEFAULT_LIMIT_PER_MIN"); ok { cfg.RateDefaultPerMin = n }
+    if v, ok := getenv("BOT_SECRET"); ok { cfg.BotSecret = v }
+    if v, ok := getenv("BOT_STREAM"); ok { cfg.BotStream = v }
+    if v, ok := getenv("OUTBOX_STREAM"); ok { cfg.OutboxStream = v }
+    if n, ok := getint("BATTLE_SHARDS"); ok { cfg.BattleShardCount = n }
+    if v, ok := getenv("WORKER_ENABLED"); ok { cfg.WorkerEnabled = v == "1" || v == "true" }
     return cfg
 }

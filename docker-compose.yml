@@ -18,6 +18,11 @@ services:
       - SESSION_TTL_HOURS=24
       - RATE_LOGIN_LIMIT_PER_MIN=5
       - RATE_DEFAULT_LIMIT_PER_MIN=60
+      - BOT_SECRET=supersecret
+      - BOT_STREAM=bot-commands
+      - OUTBOX_STREAM=bot-outbox
+      - BATTLE_SHARDS=4
+      - WORKER_ENABLED=1
       - MIGRATE=1
     ports:
       - "8080:8080"

@@ -10,6 +10,7 @@ import (
     dom "socialgame/internal/domain/battle"
     "socialgame/internal/infra/httpserver/middleware"
     "socialgame/pkg/dto"
+    "socialgame/internal/observability"
 )
 
 type BattleHandler struct{ svc *app.Service }
@@ -29,6 +30,7 @@ func (h *BattleHandler) Start(w http.ResponseWriter, r *http.Request) {
     if err := json.NewDecoder(r.Body).Decode(&req); err != nil { http.Error(w, "bad request", 400); return }
     id, err := h.svc.Start(dom.GroupRef{ID: req.GroupAID}, dom.GroupRef{ID: req.GroupBID})
     if err != nil { http.Error(w, err.Error(), 500); return }
+    observability.BattleStarts.Inc()
     middleware.RespondJSON(w, 200, dto.StartBattleResp{BattleID: string(id)})
 }
 
@@ -48,6 +50,7 @@ func (h *BattleHandler) Action(w http.ResponseWriter, r *http.Request) {
     uid, _ := strconv.ParseInt(uidStr, 10, 64)
     act := dom.Action{UserID: uid, Type: req.Type, Payload: req.Payload}
     if err := h.svc.Submit(bid, act); err != nil { http.Error(w, err.Error(), 400); return }
+    observability.BattleActions.Inc()
     w.WriteHeader(204)
 }
 

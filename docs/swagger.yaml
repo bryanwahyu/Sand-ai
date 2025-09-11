@@ -1,0 +1,332 @@
+definitions:
+  dto.ActionReq:
+    properties:
+      payload:
+        additionalProperties: true
+        type: object
+      type:
+        type: string
+    type: object
+  dto.CreateGroupReq:
+    properties:
+      name:
+        type: string
+    type: object
+  dto.GiftReq:
+    properties:
+      item:
+        type: string
+      toUser:
+        type: integer
+    type: object
+  dto.GroupResp:
+    properties:
+      id:
+        type: integer
+      members:
+        items:
+          type: integer
+        type: array
+      name:
+        type: string
+      ownerId:
+        type: integer
+    type: object
+  dto.HelpReq:
+    properties:
+      topic:
+        type: string
+    type: object
+  dto.LeaderboardEntry:
+    properties:
+      rank:
+        type: integer
+      score:
+        type: number
+      userId:
+        type: integer
+    type: object
+  dto.LoginReq:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  dto.LoginResp:
+    properties:
+      token:
+        type: string
+      userId:
+        type: integer
+    type: object
+  dto.StartBattleReq:
+    properties:
+      groupAId:
+        type: integer
+      groupBId:
+        type: integer
+    type: object
+  dto.StartBattleResp:
+    properties:
+      battleId:
+        type: string
+    type: object
+  handlers.BotReq:
+    properties:
+      text:
+        type: string
+    type: object
+  handlers.BotResp:
+    properties:
+      text:
+        type: string
+    type: object
+info:
+  contact: {}
+paths:
+  /v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Verify email & password, return opaque token
+      parameters:
+      - description: Login
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.LoginResp'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Login
+      tags:
+      - auth
+  /v1/battles:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Start Battle
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/dto.StartBattleReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.StartBattleResp'
+      security:
+      - BearerAuth: []
+      summary: Start battle
+      tags:
+      - battles
+  /v1/battles/{id}:
+    get:
+      parameters:
+      - description: Battle ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Battle state
+      tags:
+      - battles
+  /v1/battles/{id}/actions:
+    post:
+      parameters:
+      - description: Battle ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Action
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ActionReq'
+      responses:
+        "204":
+          description: No Content
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Submit action
+      tags:
+      - battles
+  /v1/bot/webhook:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Command
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.BotReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handlers.BotResp'
+      summary: Bot webhook
+      tags:
+      - bot
+  /v1/groups:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Create Group
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateGroupReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.GroupResp'
+      security:
+      - BearerAuth: []
+      summary: Create group
+      tags:
+      - groups
+  /v1/groups/{id}:
+    get:
+      parameters:
+      - description: Group ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.GroupResp'
+      summary: Get group
+      tags:
+      - groups
+  /v1/groups/{id}/join:
+    post:
+      parameters:
+      - description: Group ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Join group
+      tags:
+      - groups
+  /v1/leaderboard/global:
+    get:
+      parameters:
+      - description: Season
+        example: 2025Q3
+        in: query
+        name: season
+        required: true
+        type: string
+      - default: 50
+        description: Limit
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.LeaderboardEntry'
+            type: array
+      summary: Global leaderboard
+      tags:
+      - leaderboard
+  /v1/social/gifts:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Gift
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/dto.GiftReq'
+      responses:
+        "204":
+          description: No Content
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Send gift
+      tags:
+      - social
+  /v1/social/help:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Help
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/dto.HelpReq'
+      responses:
+        "204":
+          description: No Content
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Request help
+      tags:
+      - social
+swagger: "2.0"

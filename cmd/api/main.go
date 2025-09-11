@@ -1,5 +1,7 @@
 package main
 
+//go:generate go run github.com/swaggo/swag/cmd/swag@latest init -g cmd/api/main.go -o docs
+
 import (
     "context"
     "database/sql"
@@ -13,12 +15,15 @@ import (
 
     "github.com/redis/go-redis/v9"
     "go.uber.org/zap"
+    "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+    _ "socialgame/docs"
 
     "socialgame/internal/infra/db/mysql"
     redisinfr "socialgame/internal/infra/db/redis"
     "socialgame/internal/infra/httpserver"
     httpiface "socialgame/internal"
     "socialgame/pkg/config"
+    "socialgame/internal/observability"
 )
 
 func main() {
@@ -44,12 +49,18 @@ func main() {
     waitForRedis(rdb, logger)
     defer rdb.Close()
 
+    // Observability: tracing
+    shutdown, err := observability.InitTracing(context.Background(), "sand-ai-api")
+    if err != nil { logger.Sugar().Warnw("trace init failed", "error", err) }
+    defer func(){ _ = shutdown(context.Background()) }()
+
     // HTTP server
     router := httpiface.NewRouter(cfg, logger, db, rdb)
+    handler := otelhttp.NewHandler(router, "http.server")
 
     srv := &http.Server{
         Addr:              fmt.Sprintf(":%d", cfg.Port),
-        Handler:           router,
+        Handler:           handler,
         ReadHeaderTimeout: 5 * time.Second,
         ReadTimeout:       10 * time.Second,
         WriteTimeout:      15 * time.Second,
